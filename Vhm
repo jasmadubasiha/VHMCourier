@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VHM Courier - Share Location</title>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; padding: 20px; text-align: center; background-color: #f0f2f5; color: #333; }
+        .card { background: white; padding: 25px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); max-width: 450px; margin: auto; }
+        h2 { color: #056162; margin-bottom: 10px; }
+        .btn-location { 
+            padding: 18px; background-color: #25D366; color: white; border: none; border-radius: 12px; 
+            font-size: 18px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 15px;
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+        }
+        .guide-box { 
+            margin-top: 25px; text-align: left; background: #fff9c4; padding: 15px; 
+            border-radius: 12px; border-left: 5px solid #fbc02d; display: none; 
+        }
+        .guide-title { font-weight: bold; color: #856404; margin-bottom: 8px; display: block; }
+        ol { padding-left: 20px; font-size: 14px; }
+        li { margin-bottom: 5px; }
+        #status { margin-top: 15px; font-size: 14px; font-weight: bold; }
+        .loading { color: #007bff; }
+        .error { color: #dc3545; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <img src="https://cdn-icons-png.flaticon.com/512/684/684908.png" width="70" alt="Location Icon">
+    <h2>VHM Courier Service</h2>
+    <p>ඔබගේ පාර්සලය නිවැරදිව ලබා දීමට කරුණාකර පහත බොත්තම ඔබා <b>"Allow"</b> ලබා දෙන්න.</p>
+    
+    <button class="btn-location" onclick="getLocation()">
+        📍 SEND LOCATION
+    </button>
+
+    <div id="status"></div>
+
+    <div id="gpsGuide" class="guide-box">
+        <span class="guide-title">⚠️ ලොකේෂන් වැඩ කරන්නේ නැද්ද?</span>
+        <ol>
+            <li>බ්‍රවුසරයේ ඉහළ ඇති <b>Lock (🔒)</b> ලකුණ හෝ තිත් තුන ක්ලික් කරන්න.</li>
+            <li><b>Permissions</b> හෝ <b>Site Settings</b> වෙත යන්න.</li>
+            <li><b>Location</b> යන්න <b>"Allow"</b> කරන්න.</li>
+            <li>පිටුව <b>Refresh</b> කර නැවත උත්සාහ කරන්න.</li>
+        </ol>
+    </div>
+</div>
+
+<script>
+    function getLocation() {
+        const status = document.getElementById('status');
+        const guide = document.getElementById('gpsGuide');
+        
+        status.innerHTML = '<span class="loading">ලොකේෂන් පරීක්ෂා කරමින්...</span>';
+        guide.style.display = "none";
+
+        if (navigator.geolocation) {
+            // තත්පර 10ක් ඇතුළත ලොකේෂන් එක නොලැබුණහොත් Guide එක පෙන්වයි
+            navigator.geolocation.getCurrentPosition(sendToWhatsApp, showError, {
+                enableHighAccuracy: true,
+                timeout: 10000,
+                maximumAge: 0
+            });
+        } else {
+            status.innerHTML = '<span class="error">ඔබගේ දුරකථනය මෙය සපයන්නේ නැත.</span>';
+        }
+    }
+
+    function sendToWhatsApp(position) {
+        let lat = position.coords.latitude;
+        let lon = position.coords.longitude;
+        let time = new Date().toLocaleString('en-GB', { hour12: true });
+
+        let googleMapsUrl = `https://www.google.com/maps?q=${lat},${lon}`;
+        let adminPhone = "94776885969";
+        
+        let message = `*VHM Courier - Delivery Location*\n\n` +
+                      `⏰ වෙලාව: ${time}\n` +
+                      `📍 පාරිභෝගික ස්ථානය: ${googleMapsUrl}\n\n` +
+                      `_මෙම ලින්ක් එක ක්ලික් කර මාව සොයාගන්න._`;
+
+        // Direct WhatsApp App Open
+        let waUrl = `whatsapp://send?phone=${adminPhone}&text=${encodeURIComponent(message)}`;
+        
+        // Fallback for browsers that don't support whatsapp:// protocol
+        let webWaUrl = `https://wa.me/${adminPhone}?text=${encodeURIComponent(message)}`;
+
+        status.innerHTML = "WhatsApp වෙත යොමු කෙරේ...";
+        
+        // උත්සාහ කරන්නේ App එකෙන්ම විවෘත කිරීමටයි
+        window.location.href = waUrl;
+
+        // තත්පර 2කින් App එක විවෘත නොවූයේ නම් Browser එකෙන් විවෘත කරයි
+        setTimeout(() => {
+            window.location.href = webWaUrl;
+        }, 2000);
+    }
+
+    function showError(error) {
+        const status = document.getElementById('status');
+        const guide = document.getElementById('gpsGuide');
+        guide.style.display = "block"; // දෝෂයක් ආවොත් Guide එක පෙන්වයි
+
+        switch(error.code) {
+            case error.PERMISSION_DENIED:
+                status.innerHTML = '<span class="error">ඔබ ලොකේෂන් Permission ලබා දුන්නේ නැත.</span>';
+                break;
+            case error.POSITION_UNAVAILABLE:
+                status.innerHTML = '<span class="error">GPS තොරතුරු ලබාගත නොහැක.</span>';
+                break;
+            case error.TIMEOUT:
+                status.innerHTML = '<span class="error">ලොකේෂන් ලබා ගැනීමට ප්‍රමාද වැඩියි.</span>';
+                break;
+            default:
+                status.innerHTML = '<span class="error">නොදන්නා දෝෂයක් සිදුවිය.</span>';
+                break;
+        }
+    }
+</script>
+
+</body>
+</html>
